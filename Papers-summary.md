@@ -193,3 +193,111 @@ wide statistically-significant margins.
 ### Open source
 
 [Github: Code and dataset](https://github.com/panthap2/LearningToUpdateNLComments)
+
+# Comment Inconsistency Detection
+## Deep Just-In-Time Inconsistency Detection Between Comments and Source Code
+
+[Sheena Panthaplackel, Junyi Jessy Li, Milos Gligoric, Raymond J. Mooney, 2020,  
+Deep Just-In-Time Inconsistency Detection Between Comments and Source Code](https://arxiv.org/abs/2010.01625)
+
+### Task 
+Paper's task is to determine whether a comment is inconsistent,
+or semantically out of sync with the corresponding method.
+
+
+This paper proposed a way to solve two different types of inconsistency problems:
+- **Post hoc**: Here, only the existing version of the comment/method pair is available; the code changes that triggered the inconsistency are unknown. 
+- **Just-in-time**: Here, the goal is to catch inconsistencies
+before they are committed. Unlike the post hoc setting,
+old code is available, allowing us to analyze the changes in code. 
+
+### Problem specifics 
+
+The authors focus on identifying inconsistencies in comments comprising API documentation for Java methods.
+Namely, they address inconsistencies
+in the **@return tag** comment, and the **@param tag** comment. Additionally, they examine inconsistencies in the less-structured **summary comment**, which
+comes from the **first sentence** of the main description.
+### Model 
+First, the comment encoder, a bi-GRU encodes the sequence of tokens in comment.
+They update these representations from the comment encoder with more context about how they relate to
+the other tokens through multi-head self-attention with hidden states of the comment encoder 
+
+ Next, they learn code representations with a code
+encoder, which can be a sequence encoder or an abstract syntax tree (AST) encoder. (for processing AST they used **GGNN**)
+They capture relationship between code and comment parts by computing multi-head
+attention between each hidden state of the comment encoder
+and the hidden states of the code encoder.
+
+They combine the context vectors resulting from both attention modules. 
+These are then passed through another biGRU encoder. 
+They take the final state of this encoder to be the vector representation of the full comment, and they
+feed it through fully-connected and softmax layers.
+
+### Dataset 
+
+Dataset is collected from commit histories of open-source Java projects. Comparing consecutive
+commits and corresponding code and comments changes the authors extract positive or negative examples,
+depends on whether comment was changed or not. 
+
+For **@return** examples,
+the authors require there to be a **code change** to at least one **return
+statement** or the return type of the method. They apply the **same constraint to summary comment** examples.
+Moreover, they only use examples for **@param** comments in which
+an **argument name or type is changed** within the method.
+
+
+### Baselines
+- Lexical overlap (just-in-time baseline). Which classifies comment as
+inconsistent if at least one of its tokens matches a code token
+belonging to deleted or replaced span in code.
+- [Corazza, Maggio, and Scanniello (2018)](https://www.researchgate.net/publication/309746910_Coherence_of_comments_and_method_implementations_a_dataset_and_an_empirical_investigation) This post hoc
+bag-of-words approach classifies whether a comment is coherent with the method that it accompanies using an SVM
+with TF-IDF vectors corresponding to the comment and
+method. 
+- CodeBERT BOW. Baseline based on CodeBERT work improved by the authors.  In the post hoc
+setting, they computed the average embedding vectors of code and comment. These
+vectors are concatenated and fed through a feedforward network. In the just-in-time setting, they computed the average
+embedding vector of new-old code edit sequence. 
+- [Liu et al. (2018)](https://ieeexplore.ieee.org/document/8377652) This is a just-in-time approach for detecting whether a block/line comment becomes inconsistent
+upon changes to the corresponding code snippet.  Liu et al. propose a random forest classifier which leverages features which capture aspects of the code changes
+(e.g., whether there is a change to a while statement),
+the comment (e.g., number of tokens), and the relationship between the comment and code (e.g., cosine similarity between representations in a shared vector space).
+
+### Metrics
+
+- Precision, Recall, F1 and Accuracy (for inconsistency task)
+- Accuracy, METEOR, BLEU-4, SARI and GLEU (for comment updating after inconsistency detection task)
+
+### Results
+1. **Inconsistency**
+
+    In the **post hoc**
+setting, the authors find that their models can achieve higher
+F1 scores than the bag-of-words approach proposed by
+Corazza, Maggio, and Scanniello (2018); however, they **underperform** the CodeBERT BOW  baseline and significantly underperform all just-in-time models, including
+the simple rule-based baseline. (F1=65 at post hoc vs F1=75 at Liu rule-based approach).
+
+    Additionally, by encoding the syntactic structures
+of the comment and code changes, their **just-in-time models
+outperform** this rule-based baseline as well as all other baselines and post hoc approaches. 
+
+    Their just-in-time models outperform the rule-based and
+feature-based baselines, without any hand-engineered rules
+or features. However, by incorporating surface **features** into
+their just-in-time models, we **can further boost performance**
+(by statistically significant margins)
+
+2. **Comment updating** 
+
+    The authors propose different approaches (Pretrained update + detection, Jointly trained update + detection) for using 
+    inconsistency detection in comment updating. Pretrained update outperforms baseline (previous Panthaplackel et al. comment update work)
+    significantly and reach **62.3** exact new comment match accuracy on small filtered test set and **57.3** 
+    on full test set. 
+    
+### Open source
+
+To be opened (*"The data and code will be made publicly available."*)
+
+### Related Work
+
+[ Rabbi, F.; and Siddik, M. S. 2020 Detecting Code Comment Inconsistency Using Siamese Recurrent Network.](https://dl.acm.org/doi/pdf/10.1145/3387904.3389286)
