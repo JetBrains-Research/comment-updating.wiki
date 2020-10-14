@@ -301,3 +301,77 @@ To be opened (*"The data and code will be made publicly available."*)
 ### Related Work
 
 [ Rabbi, F.; and Siddik, M. S. 2020 Detecting Code Comment Inconsistency Using Siamese Recurrent Network.](https://dl.acm.org/doi/pdf/10.1145/3387904.3389286)
+
+
+# Connecting Code and Comments
+
+## Associating Natural Language Comment and Source Code Entities
+
+[Sheena Panthaplackel,1 Milos Gligoric,2 Raymond J. Mooney,1 Junyi Jessy Li, 
+Associating Natural Language Comment and Source Code Entities](https://www.researchgate.net/publication/337967547_Associating_Natural_Language_Comment_and_Source_Code_Entities)
+
+### Task 
+
+The authors formulate a task
+which aims to learn explicit associations between entities
+in a comment and elements in the corresponding source
+code.
+
+### Problem specifics 
+
+In this work they focused on Javadoc **@return comments**
+They also targeted on noun phrase entities. (So, associations were constructed between method's source code
+and NP(noun phrases) in @return part of JavaDoc comments)
+
+### Model
+
+The authors design a set of features that encompasses surface features, word representations, code token representations, cosine similarity between terms, code structure, and the Java
+API.
+
+(Exact matching with return statement feature, pretrained embeddings for code tokens and 
+comment tokens, parent and granparent AST node type one-hod encodings, etc)
+
+They develop two models representing different ways to tackle proposed task: binary classification and sequence labeling.
+
+- Binary classification. Given a sequence of code tokens and an NP in the comment,
+they independently classify each token as associated or not
+associated. Their classifier is a feedforward neural network. 
+
+-  Sequence Labeling. The intuition behind structuring
+the problem this way is that the classification of a given code
+token can often depend on classifications of nearby tokens. They constructed a CRF
+model by applying a neural CRF layer
+on top of a feedforward neural network. 
+
+
+### Dataset 
+
+Comments and code were found in Java open source repositories. 
+
+The authors propose noisy supervision data extraction method. . Essentially, entities in comments are considered to have a higher
+chance of being associated with entities in source code if
+they were edited “at the same time”, which can be approximated by “at the same commit”.  Namely, they label any code token that is
+added in a given commit as associated with the NP that is
+introduced in the comment within the same commit, and they
+label all other code tokens as not associated with the NP.
+
+They got a total of **970 examples** after filtering.
+
+### Baselines
+
+- Random
+- Subtoken matching
+- Presence in return statement
+
+### Metrics
+
+They evaluate their models using micro-level precision, recall,
+and F1 metrics
+
+### Results
+
+Both of their models outperform the baselines by wide margins, resulting **0.610 F1** for binary clasifier model vs *0.485* for best baseline.  
+
+### Open source
+
+Full dataset (including annotated test set) + models source code provided on [Github](https://github.com/panthap2/AssociatingNLCommentCodeEntities)  
